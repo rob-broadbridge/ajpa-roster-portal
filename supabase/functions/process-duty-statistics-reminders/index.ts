@@ -78,7 +78,7 @@ Deno.serve(async (request) => {
         supabase.from('duty_assignments').select('profile_id').eq('profile_id', reminder.profile_id).eq('slot_id', reminder.slot_id).eq('duty_date', reminder.duty_date).maybeSingle(),
         supabase.from('duty_statistics').select('id').eq('profile_id', reminder.profile_id).eq('slot_id', reminder.slot_id).eq('duty_date', reminder.duty_date).maybeSingle(),
         supabase.from('profiles').select('full_name, email, status').eq('id', reminder.profile_id).maybeSingle(),
-        supabase.from('duty_slots').select('start_time, end_time, desk_id, service_desks(code, name, is_home_based_service)').eq('id', reminder.slot_id).maybeSingle()
+        supabase.from('duty_slots').select('start_time, end_time, desk_id, service_desks(code, name, is_home_based_service, is_district_court)').eq('id', reminder.slot_id).maybeSingle()
       ]);
       const queryFailure = [assignmentResult, statisticResult, memberResult, slotResult].find((result) => result.error);
       if (queryFailure?.error) throw queryFailure.error;
@@ -90,6 +90,11 @@ Deno.serve(async (request) => {
       }
       if (statisticResult.data) {
         await skip(reminder, 'Statistics were completed before the reminder was sent.');
+        skipped += 1;
+        continue;
+      }
+      if (slotResult.data?.service_desks?.is_district_court) {
+        await skip(reminder, 'District Court duties are excluded from Statistics reminders.');
         skipped += 1;
         continue;
       }
@@ -136,7 +141,7 @@ Deno.serve(async (request) => {
       const html = `<p>Hello ${safeMemberName},</p><p>${escapeHtml(introduction)}</p><p>Please complete your Statistics for this duty:</p><p><strong>Service desk:</strong> [${safeDeskCode}] ${safeDeskName}<br><strong>Date:</strong> ${safeDate}<br><strong>Time:</strong> ${safeTime}</p><p><a href="${reminderLink}" style="display:inline-block;background:#f59e0b;color:#0f172a;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Complete Statistics</a></p><p>If another JP also served this slot, they will receive their own reminder and should submit their Statistics separately.</p><p style="color:#475569;font-size:13px">For your security, please sign in with the account that received this email. This link remains available for 30 days.</p><p>Regards,<br>AJPA Roster Team</p>`;
       const response = await sendEmail({
         to: [memberResult.data.email],
-        subject: `${isFollowUp ? 'Reminder: ' : ''}please complete your JP duty Statistics — ${desk.name}, ${reminder.duty_date}`,
+        subject: `${desk.name}, ${reminder.duty_date}, JP duty reminder: please complete your Statistics`,
         text,
         html
       }, `duty-statistics-reminder-${reminder.id}`);

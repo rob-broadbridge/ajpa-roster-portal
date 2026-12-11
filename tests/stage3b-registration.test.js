@@ -152,9 +152,13 @@ test('Stage 3B UNTIL_DATE reaches beyond the visible roster and enforces 730 day
 test('Stage 3B ALL_FUTURE creates a continuing rule with a 365-day initial set', async () => {
   const db = await stage3bDb();
   const { profile, slot } = await seed(db, { max: 1 });
-  const result = (await db.query(`select apply_recurring_registration($1,'2026-09-14','ALL_FUTURE',null,null,'50000000-0000-0000-0000-000000000001') as result`, [slot])).rows[0].result;
+  // Keep the fixed fixture start date ahead of the real clock so the
+  // production greatest(start_date, Auckland-today) branch remains stable.
+  // 2099-01-04 is a Monday; the inclusive 365-day horizon contains 53
+  // Mondays, which directly tests the documented ALL_FUTURE initial horizon.
+  const result = (await db.query(`select apply_recurring_registration($1,'2099-01-04','ALL_FUTURE',null,null,'50000000-0000-0000-0000-000000000001') as result`, [slot])).rows[0].result;
   assert.equal(result.scope, 'ALL_FUTURE');
-  assert.ok(result.requested_count > 20 && result.requested_count <= 60);
+  assert.equal(result.requested_count, 53);
   assert.equal((await db.query(`select count(*)::int as n from recurring_rules where profile_id=$1 and lifecycle_status='ACTIVE' and rule_type='ALL_FUTURE'`, [profile])).rows[0].n, 1);
   assert.equal((await db.query(`select count(*)::int as n from recurring_occurrence_outcomes`)).rows[0].n, result.requested_count);
 });

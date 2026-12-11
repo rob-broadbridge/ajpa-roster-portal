@@ -1,0 +1,41 @@
+{
+  "version": "v001.001",
+  "status": "ready_for_human_review",
+  "source_revision": "10c00966084cb6b858d7ec7a1528e8fe685851d2",
+  "candidate_sha256": "740D40BC676DC9867254A80A9AF51703BD819B5626ED012515874E4006A748FC",
+  "description": "Judicial JP and District Court eligibility and authorisation, District Court statistics-reminder exclusion, reminder subject correction, Stage 3D withdrawal-trigger ACL correction, and deterministic Stage 3B test correction.",
+  "application_release": [
+    "src/App.jsx",
+    "src/services/authService.js",
+    "src/services/rosterService.js",
+    "supabase/functions/process-duty-statistics-reminders/index.ts"
+  ],
+  "test_release": [
+    "tests/stage3b-registration.test.js"
+  ],
+  "migration_release": [
+    "supabase/migrations/20261017_stage2b_fail_closed_desk_admin_authorization.sql",
+    "supabase/migrations/20261018_judicial_jp_district_court.sql",
+    "supabase/migrations/20261110_judicial_jp_district_court_authorisation_correction.sql",
+    "supabase/migrations/20261117_stage3d_withdrawal_trigger_acl.sql"
+  ],
+  "supporting_files_for_human_decision": [
+    ".gitignore",
+    "package.json",
+    ".env.staging.example",
+    "database/README.md",
+    "releases/README.md"
+  ],
+  "excluded_verification_and_diagnostics": [
+    "supabase/verification/",
+    "tools/",
+    ".codex-local-*",
+    ".env.local",
+    ".env.staging.local"
+  ],
+  "release_notes": {
+    "hosted_staging": "Deferred indefinitely; hosted ownership, default privileges and ACL state remain unverified.",
+    "deployment_status": "Not deployed or approved.",
+    "candidate_boundary": "The external candidate schema is read-only and is not copied into this repository."
+  }
+}

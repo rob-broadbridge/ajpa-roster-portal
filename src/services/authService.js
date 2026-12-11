@@ -10,6 +10,7 @@ function mapProfile(profile) {
     warrantNumber: profile.warrant_number,
     role: profile.role,
     isProvisional: profile.is_provisional,
+    isJudicialJp: Boolean(profile.is_judicial_jp),
     status: profile.status,
     reminderFrequency: profile.desk_admin_reminder_frequency || 'NONE',
     reminderStartDate: profile.desk_admin_reminder_start_date || '',

@@ -307,7 +307,7 @@ export default function App({ initialProfile = null, initialRecovery = false, on
   const [registrarSubTab, setRegistrarSubTab] = useState('members');
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [editingUserId, setEditingUserId] = useState(null);
-  const [userForm, setUserForm] = useState({ fullName: '', email: '', phone: '', warrantNumber: '', password: 'password123', role: 'Member', isProvisional: false, status: 'Approved' });
+  const [userForm, setUserForm] = useState({ fullName: '', email: '', phone: '', warrantNumber: '', password: 'password123', role: 'Member', isProvisional: false, isJudicialJp: false, status: 'Approved' });
   const [pendingArchiveUserId, setPendingArchiveUserId] = useState(null);
   const [archivePreview, setArchivePreview] = useState(null);
   const [archiveSubmitting, setArchiveSubmitting] = useState(false);
@@ -372,7 +372,8 @@ export default function App({ initialProfile = null, initialRecovery = false, on
     siteContactName: '', 
     siteContactEmail: '', 
     contactPerson: '', 
-    notes: '' 
+    notes: '',
+    isDistrictCourt: false
   });
   const [newDeskForm, setNewDeskForm] = useState({ 
     code: '', 
@@ -384,7 +385,8 @@ export default function App({ initialProfile = null, initialRecovery = false, on
     siteContactName: '', 
     siteContactEmail: '', 
     contactPerson: '', 
-    notes: '' 
+    notes: '',
+    isDistrictCourt: false
   });
   const [pendingDeleteDeskId, setPendingDeleteDeskId] = useState(null);
 
@@ -963,8 +965,9 @@ export default function App({ initialProfile = null, initialRecovery = false, on
   }, [serviceDesks]);
 
   const activeDesksList = useMemo(() => {
-    return serviceDesks.filter(d => d.status === 'Active' && !d.isHomeBasedService);
-  }, [serviceDesks]);
+    const canSeeDistrictCourt = currentUser?.role === 'Registrar' || currentUser?.isJudicialJp;
+    return serviceDesks.filter(d => d.status === 'Active' && !d.isHomeBasedService && (canSeeDistrictCourt || !d.isDistrictCourt));
+  }, [serviceDesks, currentUser]);
 
   // The Location & desks filter should not offer a desk outside the selected
   // region. Keeping this derived means newly added active desks appear here.
@@ -1053,8 +1056,8 @@ export default function App({ initialProfile = null, initialRecovery = false, on
     };
 
     triggerDownload(`${timestamp}_1.csv`, convertToCsv(regions, ['id', 'name', 'code']));
-    triggerDownload(`${timestamp}_2.csv`, convertToCsv(users, ['id', 'fullName', 'email', 'phone', 'warrantNumber', 'role', 'isProvisional', 'status']));
-    triggerDownload(`${timestamp}_3.csv`, convertToCsv(serviceDesks, ['id', 'code', 'name', 'address', 'region', 'primaryAdminId', 'secondaryAdminId', 'siteContactName', 'siteContactEmail', 'contactPerson', 'notes', 'status']));
+    triggerDownload(`${timestamp}_2.csv`, convertToCsv(users, ['id', 'fullName', 'email', 'phone', 'warrantNumber', 'role', 'isProvisional', 'isJudicialJp', 'status']));
+    triggerDownload(`${timestamp}_3.csv`, convertToCsv(serviceDesks, ['id', 'code', 'name', 'address', 'region', 'isDistrictCourt', 'primaryAdminId', 'secondaryAdminId', 'siteContactName', 'siteContactEmail', 'contactPerson', 'notes', 'status']));
     triggerDownload(`${timestamp}_4.csv`, convertToCsv(slotTemplates, ['id', 'deskId', 'dayOfWeek', 'startTime', 'endTime', 'minJps', 'targetJps', 'maxJps', 'status', 'effectiveFromDate']));
     
     const assignmentsArray = Object.entries(archiveAssignments).map(([instanceKey, assignedJpIds]) => ({
@@ -2634,6 +2637,7 @@ export default function App({ initialProfile = null, initialRecovery = false, on
       password: 'password123',
       role: 'Member',
       isProvisional: false,
+      isJudicialJp: false,
       status: 'Approved'
     });
     setUserModalOpen(true);
@@ -2649,6 +2653,7 @@ export default function App({ initialProfile = null, initialRecovery = false, on
       password: u.password || 'password123',
       role: u.role,
       isProvisional: u.isProvisional,
+      isJudicialJp: Boolean(u.isJudicialJp),
       status: u.status
     });
     setUserModalOpen(true);
@@ -2673,7 +2678,11 @@ export default function App({ initialProfile = null, initialRecovery = false, on
         return;
       }
       try {
-        if (existingUser.status === 'Approved') await updateMemberProfileAndRole({ memberId: editingUserId, fullName: userForm.fullName, phone: userForm.phone, warrantNumber, isProvisional: userForm.isProvisional, newRole: userForm.role, expectedStatus: existingUser.status, expectedRole: existingUser.role });
+        if (userForm.isProvisional && userForm.isJudicialJp) {
+          alert('A Provisional JP cannot also be marked as a Judicial JP.');
+          return;
+        }
+        if (existingUser.status === 'Approved') await updateMemberProfileAndRole({ memberId: editingUserId, fullName: userForm.fullName, phone: userForm.phone, warrantNumber, isProvisional: userForm.isProvisional, isJudicialJp: userForm.isJudicialJp, newRole: userForm.role, expectedStatus: existingUser.status, expectedRole: existingUser.role });
         else {
           const { error } = await supabase.from('profiles').update({ full_name: userForm.fullName, phone: userForm.phone, warrant_number: warrantNumber, is_provisional: userForm.isProvisional }).eq('id', editingUserId);
           if (error) throw error;
@@ -2803,7 +2812,8 @@ export default function App({ initialProfile = null, initialRecovery = false, on
       p_site_contact_name: newDeskForm.siteContactName || '',
       p_site_contact_email: newDeskForm.siteContactEmail || '',
       p_contact_person: newDeskForm.contactPerson || '',
-      p_notes: newDeskForm.notes || ''
+      p_notes: newDeskForm.notes || '',
+      p_is_district_court: newDeskForm.isDistrictCourt
     });
     if (error) { alert(`Unable to create service desk: ${error.message}`); return; }
     await loadSupabaseRoster(currentUser);
@@ -2818,7 +2828,7 @@ export default function App({ initialProfile = null, initialRecovery = false, on
       siteContactName: '', 
       siteContactEmail: '', 
       contactPerson: '', 
-      notes: '' 
+      notes: '', isDistrictCourt: false
     });
   };
 
@@ -2826,7 +2836,7 @@ export default function App({ initialProfile = null, initialRecovery = false, on
     setNewDeskForm({
       code: '', name: '', address: '', region: regions[0]?.name || 'Auckland East',
       primaryAdminId: '', secondaryAdminId: '',
-      siteContactName: '', siteContactEmail: '', contactPerson: '', notes: ''
+      siteContactName: '', siteContactEmail: '', contactPerson: '', notes: '', isDistrictCourt: false
     });
     setCreateDeskModalOpen(true);
   };
@@ -2844,7 +2854,8 @@ export default function App({ initialProfile = null, initialRecovery = false, on
       siteContactName: desk.siteContactName || '',
       siteContactEmail: desk.siteContactEmail || '',
       contactPerson: desk.contactPerson || '',
-      notes: desk.notes || ''
+      notes: desk.notes || '',
+      isDistrictCourt: Boolean(desk.isDistrictCourt)
     });
   };
 
@@ -2875,7 +2886,8 @@ export default function App({ initialProfile = null, initialRecovery = false, on
       p_site_contact_name: editDeskForm.siteContactName || '',
       p_site_contact_email: editDeskForm.siteContactEmail || '',
       p_contact_person: editDeskForm.contactPerson || '',
-      p_notes: editDeskForm.notes || ''
+      p_notes: editDeskForm.notes || '',
+      p_is_district_court: editDeskForm.isDistrictCourt
     });
     if (error) {
       const message = error.code === '40001'
@@ -2895,7 +2907,8 @@ export default function App({ initialProfile = null, initialRecovery = false, on
           siteContactName: refreshedDesk.siteContactName || '',
           siteContactEmail: refreshedDesk.siteContactEmail || '',
           contactPerson: refreshedDesk.contactPerson || '',
-          notes: refreshedDesk.notes || ''
+          notes: refreshedDesk.notes || '',
+          isDistrictCourt: Boolean(refreshedDesk.isDistrictCourt)
         });
         setEditingDeskId(refreshedDesk.id);
       }
@@ -3783,6 +3796,11 @@ export default function App({ initialProfile = null, initialRecovery = false, on
                                       </select>
                                     </div>
                                   </div>
+
+                                  <label className="flex items-center gap-2 font-bold text-slate-800">
+                                    <input type="checkbox" checked={editDeskForm.isDistrictCourt} onChange={(e) => setEditDeskForm(prev => ({ ...prev, isDistrictCourt: e.target.checked }))} className="rounded text-amber-500 cursor-pointer" />
+                                    District Court desk
+                                  </label>
 
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-sky-50/60 p-3 rounded-lg border border-sky-200">
                                     <div>
@@ -6228,6 +6246,11 @@ export default function App({ initialProfile = null, initialRecovery = false, on
                 </div>
               </div>
 
+              <label className="flex items-center gap-2 font-bold text-slate-800">
+                <input type="checkbox" checked={newDeskForm.isDistrictCourt} onChange={(e) => setNewDeskForm(prev => ({ ...prev, isDistrictCourt: e.target.checked }))} className="rounded text-amber-500 cursor-pointer" />
+                District Court desk
+              </label>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-sky-50/60 p-3 rounded-lg border border-sky-200">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Site Contact Name</label>
@@ -6605,8 +6628,12 @@ export default function App({ initialProfile = null, initialRecovery = false, on
                 </div>
               </div>
               <div className="flex items-center space-x-2 pt-1">
-                <input type="checkbox" id="userIsProv" checked={userForm.isProvisional} onChange={(e) => setUserForm(prev => ({ ...prev, isProvisional: e.target.checked }))} className="rounded text-amber-500 cursor-pointer" />
+                <input type="checkbox" id="userIsProv" checked={userForm.isProvisional} onChange={(e) => setUserForm(prev => ({ ...prev, isProvisional: e.target.checked, isJudicialJp: e.target.checked ? false : prev.isJudicialJp }))} className="rounded text-amber-500 cursor-pointer" />
                 <label htmlFor="userIsProv" className="font-bold text-slate-800 cursor-pointer">Provisional JP</label>
+              </div>
+              <div className="flex items-center space-x-2 pt-1">
+                <input type="checkbox" id="userIsJudicial" checked={userForm.isJudicialJp} disabled={userForm.isProvisional} onChange={(e) => setUserForm(prev => ({ ...prev, isJudicialJp: e.target.checked }))} className="rounded text-amber-500 cursor-pointer" />
+                <label htmlFor="userIsJudicial" className="font-bold text-slate-800 cursor-pointer">Judicial JP</label>
               </div>
 
               <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">

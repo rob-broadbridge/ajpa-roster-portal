@@ -18,10 +18,10 @@ export async function applyMemberLifecycleTransition({ memberId, action, newRole
   return data;
 }
 
-export async function updateMemberProfileAndRole({ memberId, fullName, phone, warrantNumber, isProvisional, newRole, expectedStatus, expectedRole }) {
+export async function updateMemberProfileAndRole({ memberId, fullName, phone, warrantNumber, isProvisional, isJudicialJp, newRole, expectedStatus, expectedRole }) {
   const { data, error } = await supabase.rpc('update_member_profile_and_role', {
     p_member_id: memberId, p_full_name: fullName, p_phone: phone, p_warrant_number: warrantNumber,
-    p_is_provisional: isProvisional, p_new_role: newRole, p_expected_status: expectedStatus, p_expected_role: expectedRole
+    p_is_provisional: isProvisional, p_is_judicial_jp: isJudicialJp, p_new_role: newRole, p_expected_status: expectedStatus, p_expected_role: expectedRole
   });
   if (error) throw error;
   return data;
@@ -284,6 +284,7 @@ export async function fetchRosterData(profileId, { operationalStartDate, operati
     warrantNumber: member.warrant_number || '',
     role: member.role || '',
     isProvisional: Boolean(member.is_provisional),
+    isJudicialJp: Boolean(member.is_judicial_jp),
     status: member.status || (member.is_approved ? 'Approved' : ''),
     isApproved: Boolean(member.is_approved),
     canBeDeskAdmin: Boolean(member.can_be_desk_admin),
@@ -292,7 +293,7 @@ export async function fetchRosterData(profileId, { operationalStartDate, operati
     reminderWeeks: member.reminder_weeks || 4
   }));
   const regions = regionsResult.data.map(region => ({ id: region.id, name: region.name, code: region.code, timezone: region.timezone || 'Pacific/Auckland' }));
-  const desks = desksResult.data.map(desk => ({ id: desk.id, code: desk.code, name: desk.name, address: desk.address, region: desk.regions?.name || '', timeZone: desk.regions?.timezone || 'Pacific/Auckland', primaryAdminId: desk.primary_admin_id, secondaryAdminId: desk.secondary_admin_id, siteContactName: desk.site_contact_name, siteContactEmail: desk.site_contact_email, contactPerson: desk.contact_person, notes: desk.notes, status: desk.status, isHomeBasedService: Boolean(desk.is_home_based_service) }));
+  const desks = desksResult.data.map(desk => ({ id: desk.id, code: desk.code, name: desk.name, address: desk.address, region: desk.regions?.name || '', timeZone: desk.regions?.timezone || 'Pacific/Auckland', primaryAdminId: desk.primary_admin_id, secondaryAdminId: desk.secondary_admin_id, siteContactName: desk.site_contact_name, siteContactEmail: desk.site_contact_email, contactPerson: desk.contact_person, notes: desk.notes, status: desk.status, isHomeBasedService: Boolean(desk.is_home_based_service), isDistrictCourt: Boolean(desk.is_district_court) }));
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const slots = slotsResult.data.map(slot => ({ id: slot.id, deskId: slot.desk_id, dayOfWeek: dayNames[slot.day_of_week], startTime: slot.start_time.slice(0, 5), endTime: slot.end_time.slice(0, 5), minJps: slot.min_jps, targetJps: slot.target_jps, maxJps: slot.max_jps, status: slot.status, effectiveFromDate: slot.effective_from }));
   const slotMap = Object.fromEntries(slots.map(slot => [slot.id, slot]));
