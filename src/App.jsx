@@ -4704,6 +4704,7 @@ export default function App({ initialProfile = null, initialRecovery = false, on
                               <td className="p-3 font-bold text-slate-900">
                                 {u.fullName}
                                 {u.isProvisional && <span className="ml-2 bg-amber-400 text-slate-950 text-[10px] px-1.5 py-0.5 rounded font-bold">Provisional</span>}
+                                {u.isJudicialJp && <span className="ml-2 bg-slate-300 text-slate-800 text-[10px] px-1.5 py-0.5 rounded font-bold">Judicial</span>}
                               </td>
                               <td className="p-3">
                                 <span className={`px-2 py-0.5 rounded font-bold ${u.role === 'Registrar' ? 'bg-purple-100 text-purple-800' : u.role === 'Admin' ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-800'}`}>
