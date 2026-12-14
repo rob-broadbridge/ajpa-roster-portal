@@ -79,6 +79,12 @@ const formatEligibleDeskAdmin = (user) => user.role
   ? `${user.fullName} (${user.role} - ${user.warrantNumber})`
   : `${user.fullName} (${user.warrantNumber})`;
 
+const DistrictCourtBadge = ({ isDistrictCourt }) => isDistrictCourt ? (
+  <span className="inline-flex items-center rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-black leading-tight text-rose-800 border border-rose-300">
+    District Court
+  </span>
+) : null;
+
 const getShiftDateRangeDescriptor = ({ preset, currentWeek1Monday, fromDate, toDate, subject }) => {
   const today = calendarDateFromIso(getTimeZoneDateString());
   const formatDate = (date) => `${String(date.getDate()).padStart(2, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
@@ -3567,7 +3573,10 @@ export default function App({ initialProfile = null, initialRecovery = false, on
                                         )}
                                       </div>
 
-                                      <div className="font-bold truncate text-[11px] text-slate-900">{desk.name}</div>
+                                      <div className="font-bold text-[11px] text-slate-900 flex flex-wrap items-center gap-1">
+                                        <span className="min-w-0 truncate">{desk.name}</span>
+                                        <DistrictCourtBadge isDistrictCourt={desk.isDistrictCourt} />
+                                      </div>
                                       <div className="text-[10px] font-semibold text-slate-700 flex items-center space-x-1">
                                         <Clock className="w-3 h-3 text-slate-500 shrink-0" />
                                         <span>{occ.startTime} - {occ.endTime}</span>
@@ -3834,7 +3843,10 @@ export default function App({ initialProfile = null, initialRecovery = false, on
                                           <span>{desk.region}</span>
                                         </span>
                                       </div>
-                                      <h3 className="text-xl font-bold text-slate-900 mt-1">{desk.name}</h3>
+                                      <h3 className="text-xl font-bold text-slate-900 mt-1 flex flex-wrap items-center gap-2">
+                                        <span>{desk.name}</span>
+                                        <DistrictCourtBadge isDistrictCourt={desk.isDistrictCourt} />
+                                      </h3>
                                       <p className="text-sm text-slate-600 flex items-center space-x-1 mt-1">
                                         <MapPin className="w-4 h-4 text-sky-600 shrink-0" />
                                         <span className="font-medium">{desk.address}</span>
@@ -4051,6 +4063,7 @@ export default function App({ initialProfile = null, initialRecovery = false, on
                             <h3 className="font-bold text-slate-900 flex items-center space-x-2">
                               <span className="bg-slate-900 text-amber-400 text-xs px-2 py-0.5 rounded font-black">{desk.code || 'JP'}</span>
                               <span>{desk.name}</span>
+                              <DistrictCourtBadge isDistrictCourt={desk.isDistrictCourt} />
                             </h3>
                             <p className="text-xs text-slate-600 font-semibold mt-1">
                               📅 {occ.fullDayName}, {occ.formattedDate} • ⏰ {occ.startTime} - {occ.endTime}
